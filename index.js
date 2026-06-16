@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const Redis = require('ioredis');
+const fixedWindow = require('./src/middleware/fixedWindow');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,11 +26,17 @@ app.get('/health', async (req, res) => {
   }
 });
 
-app.get('/api/hello', (req, res) => {
+const rateLimiter = fixedWindow({
+  maxRequests: 10,
+  windowMs: 60000,
+  redis
+});
+
+app.get('/api/hello', rateLimiter, (req, res) => {
   res.json({ message: 'Hello from FlowGate!' });
 });
 
-app.get('/api/data', (req, res) => {
+app.get('/api/data', rateLimiter, (req, res) => {
   res.json({ data: 'Some dummy data from FlowGate' });
 });
 
